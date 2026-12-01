@@ -3,16 +3,239 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Staff Dashboard</title>
+  <title>Maintenance Staff Dashboard - PropManage</title>
+  <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
-  <p>Role: staff</p>
-  <h1>Welcome to the Staff Dashboard</h1>
-  <button id="logout" type="button">Logout</button>
+  <header class="navbar">
+    <div class="navbar-brand">PropManage | Maintenance Operations</div>
+    <div class="navbar-right">
+      <span id="user-display"></span>
+      <span class="role-badge">Role: staff</span>
+      <button id="logout" class="btn-logout" type="button">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span>Pending Tickets</span>
+        <h2 id="stat-pending">0</h2>
+      </div>
+      <div class="stat-card">
+        <span>In Progress</span>
+        <h2 id="stat-progress">0</h2>
+      </div>
+      <div class="stat-card">
+        <span>Completed Repairs</span>
+        <h2 id="stat-resolved">0</h2>
+      </div>
+    </div>
+
+    <section class="card">
+      <h3>Portal Communication Center (Message Admin & Tenants)</h3>
+      <div style="margin-bottom: 12px; max-width: 380px;">
+        <label for="staff-chat-recipient">Select Recipient (Admin or Tenant)</label>
+        <select id="staff-chat-recipient"></select>
+      </div>
+
+      <div id="staff-chat-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; max-height: 260px; overflow-y: auto; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px;"></div>
+
+      <form id="staff-chat-form" style="display: flex; gap: 10px;">
+        <input id="staff-chat-input" placeholder="Send a message to Admin or a Tenant..." required style="flex: 1;">
+        <button type="submit" class="btn-primary" style="width: auto;">Send Message</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h3>Assigned Maintenance Work Orders</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Ticket</th>
+            <th>Unit & Tenant</th>
+            <th>Reported Issue</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Technician Update (Visible to Tenant)</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="staff-tickets-tbody"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h3>Building Unit Directory (Read-Only)</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Unit ID</th>
+            <th>Property Name</th>
+            <th>Type</th>
+            <th>Occupancy Status</th>
+          </tr>
+        </thead>
+        <tbody id="staff-units-tbody"></tbody>
+      </table>
+    </section>
+  </main>
+
   <script src="../js/auth.js"></script>
+  <script src="../js/pms.js"></script>
   <script>
-    requireRole("staff");
+    const session = requireRole("staff");
+    if (session) {
+      document.getElementById("user-display").textContent = session.fullName;
+    }
     document.getElementById("logout").addEventListener("click", logout);
+
+    const staffRecipientSelect = document.getElementById("staff-chat-recipient");
+
+    function populateStaffRecipients() {
+      const others = getUsers().filter((u) => u.username !== session.username);
+      const previousValue = staffRecipientSelect.value;
+
+      staffRecipientSelect.innerHTML = others
+        .map((u) => `<option value="${u.username}">[${formatRoleBadge(u.role)}] ${u.fullName} (@${u.username})</option>`)
+        .join("");
+
+      if (previousValue && others.some((u) => u.username === previousValue)) {
+        staffRecipientSelect.value = previousValue;
+      }
+    }
+
+    function renderStaffChat() {
+      const recipient = staffRecipientSelect.value;
+      const chatBox = document.getElementById("staff-chat-box");
+      if (!recipient) return;
+
+      const thread = getConversation(session.username, recipient);
+
+      if (thread.length === 0) {
+        chatBox.innerHTML = `<p style="color:#64748b; font-size:0.9rem;">No messages yet with @${recipient}. Start the conversation below.</p>`;
+        return;
+      }
+
+      chatBox.innerHTML = thread.map((m) => {
+        const isMe = m.senderUsername === session.username;
+        return `
+          <div style="
+            align-self: ${isMe ? "flex-end" : "flex-start"};
+            background: ${isMe ? "#2563eb" : "#ffffff"};
+            color: ${isMe ? "#ffffff" : "#1e293b"};
+            border: ${isMe ? "none" : "1px solid #cbd5e1"};
+            padding: 10px 14px;
+            border-radius: 10px;
+            max-width: 75%;
+          ">
+            <div style="font-size: 0.75rem; opacity: 0.85; margin-bottom: 4px; font-weight: 600;">
+              ${m.senderName} • ${m.timestamp}
+            </div>
+            <div style="font-size: 0.92rem;">${m.text}</div>
+          </div>
+        `;
+      }).join("");
+
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    staffRecipientSelect.addEventListener("change", renderStaffChat);
+
+    document.getElementById("staff-chat-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const recipient = staffRecipientSelect.value;
+      const input = document.getElementById("staff-chat-input");
+      if (!recipient || !input.value.trim()) return;
+
+      sendDirectMessage(session.username, session.fullName, recipient, input.value);
+      input.value = "";
+      renderStaffChat();
+    });
+
+    function renderStaffDashboard() {
+      const tickets = getTickets();
+      const units = getUnits();
+
+      document.getElementById("stat-pending").textContent = tickets.filter((t) => t.status === "Pending").length;
+      document.getElementById("stat-progress").textContent = tickets.filter((t) => t.status === "In Progress").length;
+      document.getElementById("stat-resolved").textContent = tickets.filter((t) => t.status === "Resolved").length;
+
+      populateStaffRecipients();
+      renderStaffChat();
+
+      document.getElementById("staff-tickets-tbody").innerHTML = tickets.map((t, index) => `
+        <tr>
+          <td><strong>${t.id}</strong></td>
+          <td>
+            <div><strong>${t.unit}</strong></div>
+            <div style="font-size: 0.8rem; color: #64748b;">Tenant: ${t.tenant}</div>
+          </td>
+          <td>${t.issue}</td>
+          <td><span class="pill ${t.priority === "High" ? "pill-red" : "pill-amber"}">${t.priority}</span></td>
+          <td>
+            <span class="pill ${t.status === "Resolved" ? "pill-green" : t.status === "In Progress" ? "pill-blue" : "pill-amber"}">
+              ${t.status}
+            </span>
+          </td>
+          <td style="max-width: 260px;">
+            <div style="font-size: 0.88rem; color: #334155; margin-bottom: 6px;">
+              ${t.staffNote || "No updates posted yet."}
+            </div>
+            <button class="btn-sm" style="background:#e2e8f0; color:#1e293b;" onclick="editWorkNote(${index})">
+              Post / Edit Update
+            </button>
+          </td>
+          <td>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              ${t.status !== "In Progress" && t.status !== "Resolved"
+                ? `<button class="btn-sm btn-warning" onclick="updateTicketStatus(${index}, 'In Progress')">Start Work</button>`
+                : ""}
+              ${t.status !== "Resolved"
+                ? `<button class="btn-sm btn-success" onclick="updateTicketStatus(${index}, 'Resolved')">Mark Resolved</button>`
+                : `<span style="font-size:0.82rem; color:#16a34a; font-weight:600;">Completed</span>`}
+            </div>
+          </td>
+        </tr>
+      `).join("");
+
+      document.getElementById("staff-units-tbody").innerHTML = units.map((u) => `
+        <tr>
+          <td><strong>${u.id}</strong></td>
+          <td>${u.name}</td>
+          <td>${u.type}</td>
+          <td><span class="pill ${u.status === "Occupied" ? "pill-green" : "pill-blue"}">${u.status}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    function editWorkNote(index) {
+      const tickets = getTickets();
+      const currentNote = tickets[index].staffNote || "";
+      const newNote = prompt("Enter work order update / message for the tenant:", currentNote);
+      if (newNote === null) return;
+
+      tickets[index].staffNote = newNote.trim() || "No updates posted yet.";
+      saveTickets(tickets);
+      renderStaffDashboard();
+    }
+
+    function updateTicketStatus(index, newStatus) {
+      const tickets = getTickets();
+      const defaultMsg = newStatus === "In Progress"
+        ? "Technician is currently working on this issue."
+        : "Repair completed and verified.";
+      const note = prompt(`Status set to "${newStatus}". Add a description/update for the tenant:`, tickets[index].staffNote || defaultMsg);
+
+      tickets[index].status = newStatus;
+      if (note !== null && note.trim() !== "") {
+        tickets[index].staffNote = note.trim();
+      }
+      saveTickets(tickets);
+      renderStaffDashboard();
+    }
+
+    renderStaffDashboard();
   </script>
 </body>
 </html>

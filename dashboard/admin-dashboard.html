@@ -3,16 +3,1296 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Dashboard</title>
+  <title>Manager Dashboard - CRIS Property Management</title>
+  <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
-  <p>Role: admin</p>
-  <h1>Welcome to the Admin Dashboard</h1>
-  <button id="logout" type="button">Logout</button>
+  <header class="navbar">
+    <div class="navbar-brand">Property Manager</div>
+    <div class="navbar-right">
+      <span id="user-display"></span>
+      <span class="role-badge">Role: admin</span>
+      <button id="logout" class="btn-logout" type="button">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span>Total Units</span>
+        <h2 id="stat-total">0</h2>
+      </div>
+      <div class="stat-card">
+        <span>Occupied Units</span>
+        <h2 id="stat-occupied">0</h2>
+      </div>
+      <div class="stat-card">
+        <span>Monthly Rent Roll</span>
+        <h2 id="stat-revenue">₱0</h2>
+      </div>
+      <div class="stat-card">
+        <span>Pending Receipts</span>
+        <h2 id="stat-pending-payments" style="color: #f37021;">0</h2>
+      </div>
+    </div>
+
+    <section class="card" id="analytical-report-section">
+      <h3>Analytical Report (Custom Time & Date Range)</h3>
+
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
+        <button type="button" class="btn-sm" style="background: #262628; color: #fff;" onclick="applyReportPreset('today')">Today</button>
+        <button type="button" class="btn-sm" style="background: #262628; color: #fff;" onclick="applyReportPreset('7days')">Last 7 Days</button>
+        <button type="button" class="btn-sm" style="background: #262628; color: #fff;" onclick="applyReportPreset('month')">This Month</button>
+        <button type="button" class="btn-sm" style="background: #f37021; color: #fff;" onclick="applyReportPreset('all')">All Time</button>
+      </div>
+
+      <div class="inline-form" style="margin-bottom: 16px;">
+        <div>
+          <label for="report-start-dt">Start Date & Time</label>
+          <input id="report-start-dt" type="datetime-local">
+        </div>
+        <div>
+          <label for="report-end-dt">End Date & Time</label>
+          <input id="report-end-dt" type="datetime-local">
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn-primary" onclick="renderAnalyticalReport()">Generate Report</button>
+          <button type="button" class="btn-success" onclick="exportReportCSV()" style="white-space: nowrap;">Export CSV</button>
+        </div>
+      </div>
+
+      <p id="report-range-label" style="font-size: 0.84rem; color: #52525b; margin-bottom: 14px; font-weight: 600;"></p>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px;">
+        <div style="background: #f8fafc; border: 1px solid #e4e4e7; border-left: 4px solid #15803d; padding: 14px;">
+          <div style="font-size: 0.75rem; text-transform: uppercase; color: #52525b; font-weight: 700;">Verified Collections</div>
+          <div id="rep-verified-rev" style="font-size: 1.45rem; font-weight: 800; color: #15803d; margin-top: 4px;">₱0</div>
+          <div id="rep-verified-count" style="font-size: 0.78rem; color: #52525b;">0 verified payment(s)</div>
+        </div>
+
+        <div style="background: #f8fafc; border: 1px solid #e4e4e7; border-left: 4px solid #f37021; padding: 14px;">
+          <div style="font-size: 0.75rem; text-transform: uppercase; color: #52525b; font-weight: 700;">Pending Verifications</div>
+          <div id="rep-pending-rev" style="font-size: 1.45rem; font-weight: 800; color: #f37021; margin-top: 4px;">₱0</div>
+          <div id="rep-pending-count" style="font-size: 0.78rem; color: #52525b;">0 receipt(s) awaiting review</div>
+        </div>
+
+        <div style="background: #f8fafc; border: 1px solid #e4e4e7; border-left: 4px solid #262628; padding: 14px;">
+          <div style="font-size: 0.75rem; text-transform: uppercase; color: #52525b; font-weight: 700;">Maintenance Resolution</div>
+          <div id="rep-ticket-rate" style="font-size: 1.45rem; font-weight: 800; color: #18181b; margin-top: 4px;">0%</div>
+          <div id="rep-ticket-count" style="font-size: 0.78rem; color: #52525b;">0 of 0 tickets resolved</div>
+        </div>
+
+        <div style="background: #f8fafc; border: 1px solid #e4e4e7; border-left: 4px solid #2563eb; padding: 14px;">
+          <div style="font-size: 0.75rem; text-transform: uppercase; color: #52525b; font-weight: 700;">New Accounts Onboarded</div>
+          <div id="rep-new-users" style="font-size: 1.45rem; font-weight: 800; color: #18181b; margin-top: 4px;">0</div>
+          <div id="rep-users-breakdown" style="font-size: 0.78rem; color: #52525b;">0 Tenants • 0 Staff</div>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 18px;">
+        <div style="background: #fafafa; border: 1px solid #e4e4e7; padding: 14px;">
+          <div style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; margin-bottom: 10px; color: #18181b;">
+            Payment Channel Distribution (In Range)
+          </div>
+          <div id="rep-channel-bars"></div>
+        </div>
+
+        <div style="background: #fafafa; border: 1px solid #e4e4e7; padding: 14px;">
+          <div style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; margin-bottom: 10px; color: #18181b;">
+            Maintenance Ticket Status (In Range)
+          </div>
+          <div id="rep-ticket-bars"></div>
+        </div>
+      </div>
+
+      <h4 style="font-size: 0.92rem; margin-bottom: 8px; color: #18181b;">Filtered Payment Transactions in Selected Period</h4>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Date & Time</th>
+            <th>Payment ID</th>
+            <th>Tenant & Unit</th>
+            <th>Bank / Method</th>
+            <th>Amount</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="rep-transactions-tbody"></tbody>
+      </table>
+    </section>
+
+    <section class="card" id="edit-user-card" style="display: none; border: 2px solid #f37021;">
+      <h3>Edit Registered Account Record: <span id="edit-target-username" style="color: #f37021;"></span></h3>
+      <form id="edit-user-form">
+        <input type="hidden" id="edit-username-hidden">
+        <input type="hidden" id="edit-role-hidden">
+
+        <div class="inline-form" style="margin-bottom: 14px;">
+          <div>
+            <label>Full Name</label>
+            <input id="edit-fullname" required>
+          </div>
+          <div>
+            <label>Reset / New Password (Leave blank to keep current)</label>
+            <div style="display: flex; gap: 6px;">
+              <input id="edit-password" type="password" placeholder="Enter new password">
+              <button type="button" class="btn-sm" style="background: #27272a; color: #fff;" onclick="toggleFieldVisibility('edit-password', this)">Show</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="edit-tenant-fields" style="background: #f8fafc; border: 1px solid #e4e4e7; padding: 14px; border-radius: 4px; margin-bottom: 14px;">
+          <div class="inline-form" style="margin-bottom: 12px;">
+            <div>
+              <label>Contact Number</label>
+              <input id="edit-phone">
+            </div>
+            <div>
+              <label>Assigned Unit</label>
+              <select id="edit-unit-select"></select>
+            </div>
+            <div>
+              <label>No. of Occupants</label>
+              <input id="edit-occupants" type="number" min="1" max="20">
+            </div>
+            <div>
+              <label>Are there dogs / pets?</label>
+              <select id="edit-has-dogs">
+                <option value="No">No Dogs</option>
+                <option value="Yes">Yes (Has Dog/s)</option>
+              </select>
+            </div>
+            <div>
+              <label>Dog Count / Breed Details</label>
+              <input id="edit-dog-details">
+            </div>
+          </div>
+
+          <div class="inline-form" style="margin-bottom: 12px;">
+            <div>
+              <label>Monthly Rent (₱)</label>
+              <input id="edit-monthly-rent" type="number" min="0">
+            </div>
+            <div>
+              <label>Advance Payment (₱)</label>
+              <input id="edit-advance-amount" type="number" min="0">
+            </div>
+            <div>
+              <label>Advance Status</label>
+              <select id="edit-advance-status">
+                <option value="Paid">Paid</option>
+                <option value="Pending">Pending</option>
+              </select>
+            </div>
+            <div>
+              <label>Security Deposit (₱)</label>
+              <input id="edit-deposit-amount" type="number" min="0">
+            </div>
+            <div>
+              <label>Deposit Status</label>
+              <select id="edit-deposit-status">
+                <option value="Paid">Paid</option>
+                <option value="Pending">Pending</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label>Interview Remarks / Notes</label>
+            <input id="edit-interview-notes">
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+          <button type="submit" class="btn-primary" style="width: auto;">Save Updated Record</button>
+          <button type="button" class="btn-danger" onclick="closeEditCard()">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h3>Forgot Password & Account Support Reports</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Report ID</th>
+            <th>User & Username</th>
+            <th>User Contact</th>
+            <th>Reason Reported</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="reset-reports-tbody"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h3>Payment Receipt Verification & Billing Finalization (GCash / Maya: 09915870881)</h3>
+      <p style="font-size: 0.88rem; color: #52525b; margin-bottom: 12px;">
+        Inspect uploaded payment receipts below, then finalize each tenant's monthly bill as <strong>Paid</strong> or <strong>Remaining Balance</strong>.
+      </p>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Payment ID</th>
+            <th>Tenant & Unit</th>
+            <th>Type & Bank</th>
+            <th>Amount & Ref #</th>
+            <th>Uploaded Receipt</th>
+            <th>Verification Status</th>
+            <th>Admin Finalize Action</th>
+          </tr>
+        </thead>
+        <tbody id="admin-payments-tbody"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h3>Property Portfolio, Leases & Monthly Bill Status</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Unit ID</th>
+            <th>Property Name</th>
+            <th>Monthly Rent</th>
+            <th>Paid / Remaining</th>
+            <th>Tenant</th>
+            <th>Bill Status</th>
+            <th>Manual Billing & Occupancy</th>
+          </tr>
+        </thead>
+        <tbody id="units-tbody"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h3>User Onboarding & Account Creation (Tenant / Staff)</h3>
+      <form id="create-user-form">
+        <div class="inline-form" style="margin-bottom: 14px;">
+          <div>
+            <label>Assign Role</label>
+            <select id="new-user-role">
+              <option value="user">Tenant (user)</option>
+              <option value="staff">Maintenance Staff (staff)</option>
+            </select>
+          </div>
+          <div>
+            <label>Full Name</label>
+            <input id="new-user-fullname" placeholder="e.g. Juan Dela Cruz" required>
+          </div>
+          <div>
+            <label>Username</label>
+            <input id="new-user-username" placeholder="e.g. juan_tenant" required>
+          </div>
+          <div>
+            <label>Password</label>
+            <div style="display: flex; gap: 6px;">
+              <input id="new-user-password" type="password" placeholder="Create password" required>
+              <button type="button" class="btn-sm" style="background: #27272a; color: #fff;" onclick="toggleFieldVisibility('new-user-password', this)">Show</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="tenant-onboarding-fields" style="background: #f8fafc; border: 1px solid #e4e4e7; border-radius: 4px; padding: 16px; margin-bottom: 14px;">
+          <h4 style="margin-bottom: 12px; color: #18181b; font-size: 0.95rem;">1. Initial Tenant Screening & Household Interview</h4>
+          <div class="inline-form" style="margin-bottom: 14px;">
+            <div>
+              <label>Contact Number</label>
+              <input id="tenant-phone" placeholder="e.g. 0917-123-4567">
+            </div>
+            <div>
+              <label>Assign Unit</label>
+              <select id="tenant-unit-select"></select>
+            </div>
+            <div>
+              <label>No. of Occupants</label>
+              <input id="tenant-occupants" type="number" min="1" max="20" value="1">
+            </div>
+            <div>
+              <label>Are there dogs / pets?</label>
+              <select id="tenant-has-dogs">
+                <option value="No">No Dogs</option>
+                <option value="Yes">Yes (Has Dog/s)</option>
+              </select>
+            </div>
+            <div>
+              <label>Dog Count / Breed Details</label>
+              <input id="tenant-dog-details" placeholder="e.g. None or 1 small Poodle">
+            </div>
+          </div>
+
+          <div style="margin-bottom: 16px;">
+            <label>Initial Interview Remarks / Agreement Notes</label>
+            <input id="tenant-interview-notes" placeholder="e.g. Verified employment, agreed to house rules and garbage schedule">
+          </div>
+
+          <h4 style="margin-bottom: 12px; color: #18181b; font-size: 0.95rem;">2. Monthly Rent & Move-In Payments</h4>
+          <div class="inline-form" style="margin-bottom: 16px;">
+            <div>
+              <label>Monthly Rent (₱)</label>
+              <input id="tenant-monthly-rent" type="number" min="0" placeholder="15000">
+            </div>
+            <div>
+              <label>Advance Payment (₱)</label>
+              <input id="tenant-advance-amount" type="number" min="0" placeholder="15000">
+            </div>
+            <div>
+              <label>Advance Payment Status</label>
+              <select id="tenant-advance-status">
+                <option value="Paid">Paid</option>
+                <option value="Pending">Pending</option>
+              </select>
+            </div>
+            <div>
+              <label>Security Deposit (₱)</label>
+              <input id="tenant-deposit-amount" type="number" min="0" placeholder="30000">
+            </div>
+            <div>
+              <label>Security Deposit Status</label>
+              <select id="tenant-deposit-status">
+                <option value="Paid">Paid</option>
+                <option value="Pending">Pending</option>
+              </select>
+            </div>
+          </div>
+
+          <h4 style="margin-bottom: 8px; color: #18181b; font-size: 0.95rem;">3. Required Tenant Documents (Valid ID, Proof of Income, Signed Contract)</h4>
+          <div>
+            <label>Upload Files (Multiple files allowed: PDF, JPG, PNG, DOCX)</label>
+            <input id="tenant-files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.txt">
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary" style="max-width: 260px;">Create Account & Save Record</button>
+      </form>
+      <p id="user-form-msg" style="font-size: 0.88rem; margin-top: 10px;"></p>
+    </section>
+
+    <section class="card">
+      <h3>Tenant Screening Records, Advance Payments & Uploaded Files</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Tenant & Unit</th>
+            <th>Initial Interview (Occupants & Dogs)</th>
+            <th>Payment Terms</th>
+            <th>Uploaded Documents</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="tenant-records-tbody"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h3>All Registered Accounts (Update or Remove)</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Full Name</th>
+            <th>Username</th>
+            <th>Role</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="users-tbody"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h3>Portal Communication Center (Message Staff & Tenants)</h3>
+      <div style="margin-bottom: 12px; max-width: 380px;">
+        <label for="chat-recipient-select">Select Recipient (Staff or Tenant)</label>
+        <select id="chat-recipient-select"></select>
+      </div>
+
+      <div id="admin-chat-box" style="background: #f8fafc; border: 1px solid #e4e4e7; border-radius: 4px; padding: 14px; max-height: 280px; overflow-y: auto; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px;"></div>
+
+      <form id="admin-chat-form" style="display: flex; gap: 10px;">
+        <input id="admin-chat-input" placeholder="Write a message to selected staff or tenant..." required style="flex: 1;">
+        <button type="submit" class="btn-primary" style="width: auto;">Send Message</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h3>Add New Property Unit</h3>
+      <form id="add-unit-form" class="inline-form">
+        <div>
+          <label>Unit Name</label>
+          <input id="unit-name" placeholder="e.g. Unit 301 - Pine" required>
+        </div>
+        <div>
+          <label>Unit Type</label>
+          <input id="unit-type" placeholder="e.g. 2BR Condo" required>
+        </div>
+        <div>
+          <label>Monthly Rent (₱)</label>
+          <input id="unit-rent" type="number" min="1000" placeholder="12000" required>
+        </div>
+        <div>
+          <label>Tenant Username (Optional)</label>
+          <input id="unit-tenant" placeholder="Leave blank if vacant">
+        </div>
+        <div>
+          <button type="submit" class="btn-primary">Add Unit</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h3>All Maintenance Requests</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Ticket</th>
+            <th>Unit</th>
+            <th>Issue</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Latest Staff Update</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="tickets-tbody"></tbody>
+      </table>
+    </section>
+  </main>
+
   <script src="../js/auth.js"></script>
+  <script src="../js/pms.js"></script>
   <script>
-    requireRole("admin");
+    const session = requireRole("admin");
+    if (session) {
+      document.getElementById("user-display").textContent = session.fullName;
+    }
     document.getElementById("logout").addEventListener("click", logout);
+
+    function toggleFieldVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      const isHidden = input.type === "password";
+      input.type = isHidden ? "text" : "password";
+      btn.textContent = isHidden ? "Hide" : "Show";
+    }
+
+    /* =========================================
+       ANALYTICAL REPORT (TIME & DATE RANGE)
+       ========================================= */
+    function toLocalDatetimeInputString(dateObj) {
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+    }
+
+    function applyReportPreset(preset) {
+      const startInput = document.getElementById("report-start-dt");
+      const endInput = document.getElementById("report-end-dt");
+      const now = new Date();
+
+      if (preset === "all") {
+        startInput.value = "";
+        endInput.value = "";
+      } else if (preset === "today") {
+        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0);
+        const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59);
+        startInput.value = toLocalDatetimeInputString(start);
+        endInput.value = toLocalDatetimeInputString(end);
+      } else if (preset === "7days") {
+        const start = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        startInput.value = toLocalDatetimeInputString(start);
+        endInput.value = toLocalDatetimeInputString(now);
+      } else if (preset === "month") {
+        const start = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0);
+        const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59);
+        startInput.value = toLocalDatetimeInputString(start);
+        endInput.value = toLocalDatetimeInputString(end);
+      }
+
+      renderAnalyticalReport();
+    }
+
+    function isWithinRange(isoString, startMs, endMs) {
+      if (!startMs && !endMs) return true;
+      const itemTime = isoString ? new Date(isoString).getTime() : Date.now();
+      if (Number.isNaN(itemTime)) return true;
+      if (startMs && itemTime < startMs) return false;
+      if (endMs && itemTime > endMs) return false;
+      return true;
+    }
+
+    let lastFilteredPayments = [];
+
+    function renderAnalyticalReport() {
+      const startVal = document.getElementById("report-start-dt").value;
+      const endVal = document.getElementById("report-end-dt").value;
+      const startMs = startVal ? new Date(startVal).getTime() : null;
+      const endMs = endVal ? new Date(endVal).getTime() : null;
+
+      const labelEl = document.getElementById("report-range-label");
+      if (!startVal && !endVal) {
+        labelEl.textContent = "Showing: All Recorded Activity (No Date/Time Limit)";
+      } else {
+        const fromStr = startVal ? new Date(startVal).toLocaleString() : "Beginning";
+        const toStr = endVal ? new Date(endVal).toLocaleString() : "Present";
+        labelEl.textContent = `Filtered Period: ${fromStr}  →  ${toStr}`;
+      }
+
+      const payments = getPayments().filter((p) => isWithinRange(p.createdAt, startMs, endMs));
+      const tickets = getTickets().filter((t) => isWithinRange(t.createdAt, startMs, endMs));
+      const users = getUsers().filter((u) => isWithinRange(u.createdAt, startMs, endMs));
+
+      lastFilteredPayments = payments;
+
+      // 1. Financial Metrics
+      const verifiedPayments = payments.filter(
+        (p) => p.verificationStatus === "Verified - Paid" || p.verificationStatus === "Verified - Partial"
+      );
+      const pendingPayments = payments.filter((p) => p.verificationStatus === "Pending Verification");
+
+      const verifiedTotal = verifiedPayments.reduce((sum, p) => sum + Number(p.amount), 0);
+      const pendingTotal = pendingPayments.reduce((sum, p) => sum + Number(p.amount), 0);
+
+      document.getElementById("rep-verified-rev").textContent = formatPeso(verifiedTotal);
+      document.getElementById("rep-verified-count").textContent = `${verifiedPayments.length} verified payment(s)`;
+
+      document.getElementById("rep-pending-rev").textContent = formatPeso(pendingTotal);
+      document.getElementById("rep-pending-count").textContent = `${pendingPayments.length} receipt(s) awaiting review`;
+
+      // 2. Maintenance Resolution Metrics
+      const resolvedTickets = tickets.filter((t) => t.status === "Resolved");
+      const inProgressTickets = tickets.filter((t) => t.status === "In Progress");
+      const openTickets = tickets.filter((t) => t.status === "Pending");
+      const resRate = tickets.length > 0 ? Math.round((resolvedTickets.length / tickets.length) * 100) : 0;
+
+      document.getElementById("rep-ticket-rate").textContent = `${resRate}%`;
+      document.getElementById("rep-ticket-count").textContent = `${resolvedTickets.length} of ${tickets.length} tickets resolved`;
+
+      // 3. New Users Metrics
+      const newTenants = users.filter((u) => u.role === "user").length;
+      const newStaff = users.filter((u) => u.role === "staff").length;
+      document.getElementById("rep-new-users").textContent = users.length;
+      document.getElementById("rep-users-breakdown").textContent = `${newTenants} Tenant(s) • ${newStaff} Staff`;
+
+      // 4. Channel Distribution Bars
+      const gcashTotal = payments
+        .filter((p) => p.bankMethod.toLowerCase().includes("gcash"))
+        .reduce((sum, p) => sum + Number(p.amount), 0);
+      const mayaTotal = payments
+        .filter((p) => p.bankMethod.toLowerCase().includes("maya"))
+        .reduce((sum, p) => sum + Number(p.amount), 0);
+      const combinedChannels = Math.max(1, gcashTotal + mayaTotal);
+      const gcashPct = Math.round((gcashTotal / combinedChannels) * 100);
+      const mayaPct = Math.round((mayaTotal / combinedChannels) * 100);
+
+      document.getElementById("rep-channel-bars").innerHTML = `
+        <div style="margin-bottom: 10px;">
+          <div style="display:flex; justify-content:space-between; font-size:0.84rem; margin-bottom:4px;">
+            <span><strong>GCash (09915870881)</strong></span>
+            <span>${formatPeso(gcashTotal)} (${gcashPct}%)</span>
+          </div>
+          <div style="background:#e4e4e7; height:10px; border-radius:2px; overflow:hidden;">
+            <div style="background:#2563eb; width:${gcashPct}%; height:100%;"></div>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:0.84rem; margin-bottom:4px;">
+            <span><strong>Maya Bank (09915870881)</strong></span>
+            <span>${formatPeso(mayaTotal)} (${mayaPct}%)</span>
+          </div>
+          <div style="background:#e4e4e7; height:10px; border-radius:2px; overflow:hidden;">
+            <div style="background:#15803d; width:${mayaPct}%; height:100%;"></div>
+          </div>
+        </div>
+      `;
+
+      // 5. Maintenance Status Bars
+      const totalT = Math.max(1, tickets.length);
+      const resPct = Math.round((resolvedTickets.length / totalT) * 100);
+      const progPct = Math.round((inProgressTickets.length / totalT) * 100);
+      const pendPct = Math.round((openTickets.length / totalT) * 100);
+
+      document.getElementById("rep-ticket-bars").innerHTML = `
+        <div style="margin-bottom: 8px; font-size:0.82rem;">
+          <div style="display:flex; justify-content:space-between;"><span>Resolved</span><strong>${resolvedTickets.length} (${resPct}%)</strong></div>
+          <div style="background:#e4e4e7; height:8px; margin-top:3px;"><div style="background:#15803d; width:${resPct}%; height:100%;"></div></div>
+        </div>
+        <div style="margin-bottom: 8px; font-size:0.82rem;">
+          <div style="display:flex; justify-content:space-between;"><span>In Progress</span><strong>${inProgressTickets.length} (${progPct}%)</strong></div>
+          <div style="background:#e4e4e7; height:8px; margin-top:3px;"><div style="background:#f37021; width:${progPct}%; height:100%;"></div></div>
+        </div>
+        <div style="font-size:0.82rem;">
+          <div style="display:flex; justify-content:space-between;"><span>Pending</span><strong>${openTickets.length} (${pendPct}%)</strong></div>
+          <div style="background:#e4e4e7; height:8px; margin-top:3px;"><div style="background:#b91c1c; width:${pendPct}%; height:100%;"></div></div>
+        </div>
+      `;
+
+      // 6. Filtered Transactions Table
+      const tbody = document.getElementById("rep-transactions-tbody");
+      tbody.innerHTML = payments.length > 0
+        ? payments.map((p) => {
+            const badgeClass =
+              p.verificationStatus === "Verified - Paid" ? "pill-green" :
+              p.verificationStatus === "Verified - Partial" ? "pill-blue" :
+              p.verificationStatus === "Rejected" ? "pill-red" : "pill-amber";
+            return `
+              <tr>
+                <td style="font-size:0.82rem;">${p.submittedAt}</td>
+                <td><strong>${p.id}</strong></td>
+                <td>${p.tenantName} <span style="color:#52525b;">(${p.unitName})</span></td>
+                <td>${p.bankMethod}</td>
+                <td><strong>${formatPeso(p.amount)}</strong></td>
+                <td><span class="pill ${badgeClass}">${p.verificationStatus}</span></td>
+              </tr>
+            `;
+          }).join("")
+        : `<tr><td colspan="6" style="color:#52525b; text-align:center;">No payment transactions found within this date/time range.</td></tr>`;
+    }
+
+    function exportReportCSV() {
+      if (lastFilteredPayments.length === 0) {
+        alert("No transactions in the selected date/time range to export.");
+        return;
+      }
+
+      const headers = ["Payment ID", "Date Submitted", "Tenant", "Unit", "Type", "Bank Method", "Reference No", "Amount (PHP)", "Verification Status"];
+      const rows = lastFilteredPayments.map((p) => [
+        p.id,
+        `"${p.submittedAt}"`,
+        `"${p.tenantName}"`,
+        `"${p.unitName}"`,
+        `"${p.paymentType}"`,
+        `"${p.bankMethod}"`,
+        `"${p.referenceNo}"`,
+        p.amount,
+        `"${p.verificationStatus}"`
+      ]);
+
+      const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `CRIS_Analytical_Report_${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    const roleSelect = document.getElementById("new-user-role");
+    const tenantOnboardingBox = document.getElementById("tenant-onboarding-fields");
+    const unitSelect = document.getElementById("tenant-unit-select");
+    const editUnitSelect = document.getElementById("edit-unit-select");
+    const recipientSelect = document.getElementById("chat-recipient-select");
+
+    roleSelect.addEventListener("change", function () {
+      tenantOnboardingBox.style.display = this.value === "user" ? "block" : "none";
+    });
+
+    unitSelect.addEventListener("change", function () {
+      const selectedOption = this.options[this.selectedIndex];
+      const rent = selectedOption ? selectedOption.getAttribute("data-rent") : "";
+      if (rent) {
+        document.getElementById("tenant-monthly-rent").value = rent;
+        document.getElementById("tenant-advance-amount").value = rent;
+        document.getElementById("tenant-deposit-amount").value = Number(rent) * 2;
+      }
+    });
+
+    function populateUnitOptions() {
+      const units = getUnits();
+      const optionsHtml =
+        `<option value="">-- Select Unit --</option>` +
+        units
+          .map(
+            (u) =>
+              `<option value="${u.id}" data-rent="${u.rent}">${u.id} - ${u.name} (${formatPeso(u.rent)}/mo - ${u.status})</option>`
+          )
+          .join("");
+      unitSelect.innerHTML = optionsHtml;
+      editUnitSelect.innerHTML = optionsHtml;
+    }
+
+    function openEditUserCard(username) {
+      const users = getUsers();
+      const target = users.find((u) => u.username.toLowerCase() === username.toLowerCase());
+      if (!target) return;
+
+      populateUnitOptions();
+
+      document.getElementById("edit-target-username").textContent = `@${target.username}`;
+      document.getElementById("edit-username-hidden").value = target.username;
+      document.getElementById("edit-role-hidden").value = target.role;
+      document.getElementById("edit-fullname").value = target.fullName;
+      document.getElementById("edit-password").value = "";
+
+      const tenantFieldsBox = document.getElementById("edit-tenant-fields");
+      if (target.role === "user") {
+        tenantFieldsBox.style.display = "block";
+        const p = target.tenantProfile || {};
+        document.getElementById("edit-phone").value = p.phone || "";
+        document.getElementById("edit-unit-select").value = p.assignedUnitId || "";
+        document.getElementById("edit-occupants").value = p.occupants || 1;
+        document.getElementById("edit-has-dogs").value = p.hasDogs || "No";
+        document.getElementById("edit-dog-details").value = p.dogDetails || "";
+        document.getElementById("edit-monthly-rent").value = p.monthlyRent || 0;
+        document.getElementById("edit-advance-amount").value = p.advancePayment || 0;
+        document.getElementById("edit-advance-status").value = p.advanceStatus || "Pending";
+        document.getElementById("edit-deposit-amount").value = p.securityDeposit || 0;
+        document.getElementById("edit-deposit-status").value = p.depositStatus || "Pending";
+        document.getElementById("edit-interview-notes").value = p.interviewNotes || "";
+      } else {
+        tenantFieldsBox.style.display = "none";
+      }
+
+      const editCard = document.getElementById("edit-user-card");
+      editCard.style.display = "block";
+      editCard.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function closeEditCard() {
+      document.getElementById("edit-user-card").style.display = "none";
+    }
+
+    document.getElementById("edit-user-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const username = document.getElementById("edit-username-hidden").value;
+      const role = document.getElementById("edit-role-hidden").value;
+      const fullName = document.getElementById("edit-fullname").value;
+      const password = document.getElementById("edit-password").value;
+
+      let tenantProfile = null;
+      if (role === "user") {
+        const selectedUnitId = document.getElementById("edit-unit-select").value;
+        const monthlyRent = Number(document.getElementById("edit-monthly-rent").value) || 0;
+
+        tenantProfile = {
+          phone: document.getElementById("edit-phone").value.trim() || "N/A",
+          assignedUnitId: selectedUnitId || "Unassigned",
+          occupants: Number(document.getElementById("edit-occupants").value) || 1,
+          hasDogs: document.getElementById("edit-has-dogs").value,
+          dogDetails: document.getElementById("edit-dog-details").value.trim(),
+          monthlyRent: monthlyRent,
+          advancePayment: Number(document.getElementById("edit-advance-amount").value) || 0,
+          advanceStatus: document.getElementById("edit-advance-status").value,
+          securityDeposit: Number(document.getElementById("edit-deposit-amount").value) || 0,
+          depositStatus: document.getElementById("edit-deposit-status").value,
+          interviewNotes: document.getElementById("edit-interview-notes").value.trim()
+        };
+
+        if (selectedUnitId) {
+          assignTenantToUnit(selectedUnitId, username, monthlyRent);
+        }
+      }
+
+      updateUserRecord(username, { fullName, password, tenantProfile });
+      closeEditCard();
+      renderAdminDashboard();
+    });
+
+    function resolveResetReport(index) {
+      const reports = getResetReports();
+      const target = reports[index];
+      if (!target) return;
+
+      target.status = "Resolved";
+      saveResetReports(reports);
+      renderAdminDashboard();
+
+      const cleanReportedUsername = target.username.replace(/^@+/, "").trim().toLowerCase();
+      const matched = getUsers().find(
+        (u) => u.username.toLowerCase() === cleanReportedUsername
+      );
+
+      if (matched) {
+        openEditUserCard(matched.username);
+      } else {
+        alert(
+          `No registered account found with username "${target.username}".\n\nCheck "All Registered Accounts" below to see their exact username, or create a new account for them.`
+        );
+      }
+    }
+
+    function populateRecipientSelector() {
+      const others = getUsers().filter((u) => u.username !== session.username);
+      const previousValue = recipientSelect.value;
+
+      if (others.length === 0) {
+        recipientSelect.innerHTML = `<option value="">No staff or tenant accounts found</option>`;
+        return;
+      }
+
+      recipientSelect.innerHTML = others
+        .map((u) => `<option value="${u.username}">[${formatRoleBadge(u.role)}] ${u.fullName} (@${u.username})</option>`)
+        .join("");
+
+      if (previousValue && others.some((u) => u.username === previousValue)) {
+        recipientSelect.value = previousValue;
+      }
+    }
+
+    function renderAdminChat() {
+      const recipient = recipientSelect.value;
+      const chatBox = document.getElementById("admin-chat-box");
+
+      if (!recipient) {
+        chatBox.innerHTML = `<p style="color:#52525b; font-size:0.9rem;">Create a staff or tenant account first to start messaging.</p>`;
+        return;
+      }
+
+      const thread = getConversation(session.username, recipient);
+
+      if (thread.length === 0) {
+        chatBox.innerHTML = `<p style="color:#52525b; font-size:0.9rem;">No messages yet with @${recipient}. Send a message below.</p>`;
+        return;
+      }
+
+      chatBox.innerHTML = thread.map((m) => {
+        const isMe = m.senderUsername === session.username;
+        return `
+          <div style="
+            align-self: ${isMe ? "flex-end" : "flex-start"};
+            background: ${isMe ? "#f37021" : "#ffffff"};
+            color: ${isMe ? "#ffffff" : "#18181b"};
+            border: ${isMe ? "none" : "1px solid #d4d4d8"};
+            padding: 10px 14px;
+            border-radius: 4px;
+            max-width: 75%;
+          ">
+            <div style="font-size: 0.75rem; opacity: 0.85; margin-bottom: 4px; font-weight: 600;">
+              ${m.senderName} • ${m.timestamp}
+            </div>
+            <div style="font-size: 0.92rem;">${m.text}</div>
+          </div>
+        `;
+      }).join("");
+
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    recipientSelect.addEventListener("change", renderAdminChat);
+
+    document.getElementById("admin-chat-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const recipient = recipientSelect.value;
+      const input = document.getElementById("admin-chat-input");
+      if (!recipient || !input.value.trim()) return;
+
+      sendDirectMessage(session.username, session.fullName, recipient, input.value);
+      input.value = "";
+      renderAdminChat();
+    });
+
+    function finalizePaymentVerification(paymentIndex, outcome) {
+      const payments = getPayments();
+      const units = getUnits();
+      const payment = payments[paymentIndex];
+      if (!payment) return;
+
+      const unit = units.find((u) => u.id === payment.unitId || u.tenant === payment.tenantUsername);
+
+      if (outcome === "PAID") {
+        const remark = prompt("Confirm FULL PAYMENT verified? Enter remark for tenant:", "Receipt verified. Monthly bill marked as Paid.");
+        if (remark === null) return;
+
+        payment.verificationStatus = "Verified - Paid";
+        payment.adminRemarks = remark.trim() || "Receipt verified. Monthly bill marked as Paid.";
+
+        if (unit) {
+          unit.amountPaid = unit.rent;
+          unit.remainingBalance = 0;
+          unit.rentStatus = "Paid";
+        }
+      } else if (outcome === "PARTIAL") {
+        const currentRemaining = unit ? (unit.remainingBalance !== undefined ? unit.remainingBalance : unit.rent) : 0;
+        const suggestedRemaining = Math.max(0, currentRemaining - Number(payment.amount));
+
+        const remainingInput = prompt(
+          `Receipt for ${formatPeso(payment.amount)} verified as initial/partial payment.\nConfirm the REMAINING BALANCE (₱) for ${payment.unitName}:`,
+          suggestedRemaining
+        );
+        if (remainingInput === null) return;
+
+        const newRemaining = Math.max(0, Number(remainingInput));
+        payment.verificationStatus = "Verified - Partial";
+        payment.adminRemarks = `Verified ${formatPeso(payment.amount)}. Remaining balance: ${formatPeso(newRemaining)}.`;
+
+        if (unit) {
+          unit.amountPaid = Math.max(0, Number(unit.rent) - newRemaining);
+          unit.remainingBalance = newRemaining;
+          unit.rentStatus = newRemaining === 0 ? "Paid" : "Remaining Balance";
+        }
+      } else if (outcome === "REJECTED") {
+        const reason = prompt("Reason for rejecting this receipt:", "Invalid reference number or unreadable receipt.");
+        if (reason === null) return;
+
+        payment.verificationStatus = "Rejected";
+        payment.adminRemarks = reason.trim() || "Receipt rejected by Admin.";
+      }
+
+      savePayments(payments);
+      saveUnits(units);
+      renderAdminDashboard();
+    }
+
+    function manualUpdateUnitBill(unitIndex) {
+      const units = getUnits();
+      const unit = units[unitIndex];
+      if (!unit || unit.status !== "Occupied") return;
+
+      const choice = prompt(
+        `Manual Billing Update for ${unit.name} (Tenant: ${unit.tenant})\nMonthly Rent: ${formatPeso(unit.rent)}\n\nType:\n1 = Mark as PAID (₱0 balance)\n2 = Set REMAINING BALANCE\n3 = Mark as UNPAID (Full balance due)`,
+        "1"
+      );
+      if (choice === null) return;
+
+      if (choice.trim() === "1") {
+        unit.amountPaid = unit.rent;
+        unit.remainingBalance = 0;
+        unit.rentStatus = "Paid";
+      } else if (choice.trim() === "2") {
+        const rem = prompt("Enter remaining balance amount (₱):", unit.remainingBalance || Math.round(unit.rent / 2));
+        if (rem === null) return;
+        const cleanRem = Math.max(0, Number(rem));
+        unit.remainingBalance = cleanRem;
+        unit.amountPaid = Math.max(0, Number(unit.rent) - cleanRem);
+        unit.rentStatus = cleanRem === 0 ? "Paid" : "Remaining Balance";
+      } else if (choice.trim() === "3") {
+        unit.amountPaid = 0;
+        unit.remainingBalance = unit.rent;
+        unit.rentStatus = "Unpaid";
+      }
+
+      saveUnits(units);
+      renderAdminDashboard();
+    }
+
+    function renderAdminDashboard() {
+      const units = getUnits();
+      const tickets = getTickets();
+      const users = getUsers();
+      const payments = getPayments();
+      const resetReports = getResetReports();
+
+      const occupied = units.filter((u) => u.status === "Occupied");
+      const monthlyRevenue = occupied.reduce((sum, u) => sum + Number(u.rent), 0);
+      const pendingReceipts = payments.filter((p) => p.verificationStatus === "Pending Verification");
+
+      document.getElementById("stat-total").textContent = units.length;
+      document.getElementById("stat-occupied").textContent = `${occupied.length} / ${units.length}`;
+      document.getElementById("stat-revenue").textContent = formatPeso(monthlyRevenue);
+      document.getElementById("stat-pending-payments").textContent = pendingReceipts.length;
+
+      renderAnalyticalReport();
+      populateUnitOptions();
+      populateRecipientSelector();
+      renderAdminChat();
+
+      const reportsBody = document.getElementById("reset-reports-tbody");
+      reportsBody.innerHTML = resetReports.length > 0
+        ? resetReports.map((r, index) => `
+            <tr>
+              <td><strong>${r.id}</strong><div style="font-size:0.75rem; color:#52525b;">${r.submittedAt}</div></td>
+              <td><strong>${r.fullName}</strong> (<code>@${r.username.replace(/^@+/, "")}</code>)</td>
+              <td>${r.contactInfo}</td>
+              <td>${r.reason}</td>
+              <td><span class="pill ${r.status === "Resolved" ? "pill-green" : "pill-amber"}">${r.status}</span></td>
+              <td>
+                <button class="btn-sm btn-warning" onclick="resolveResetReport(${index})">
+                  ${r.status === "Resolved" ? "Edit User Again" : "Reset Password & Resolve"}
+                </button>
+              </td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="6" style="color:#52525b; text-align:center;">No password reset reports submitted.</td></tr>`;
+
+      const adminPaymentsBody = document.getElementById("admin-payments-tbody");
+      adminPaymentsBody.innerHTML = payments.length > 0
+        ? payments.map((p, index) => {
+            const badgeClass =
+              p.verificationStatus === "Verified - Paid" ? "pill-green" :
+              p.verificationStatus === "Verified - Partial" ? "pill-blue" :
+              p.verificationStatus === "Rejected" ? "pill-red" : "pill-amber";
+
+            return `
+              <tr>
+                <td><strong>${p.id}</strong><div style="font-size:0.75rem; color:#52525b;">${p.submittedAt}</div></td>
+                <td>
+                  <strong>${p.tenantName}</strong>
+                  <div style="font-size:0.8rem; color:#f37021; font-weight:600;">${p.unitName}</div>
+                </td>
+                <td>
+                  <div><strong>${p.paymentType}</strong></div>
+                  <div style="font-size:0.82rem; color:#52525b;">${p.bankMethod}</div>
+                </td>
+                <td>
+                  <div style="font-weight:700;">${formatPeso(p.amount)}</div>
+                  <div style="font-size:0.8rem;">Ref: <code>${p.referenceNo}</code></div>
+                </td>
+                <td>
+                  ${p.receiptFile
+                    ? `<a href="${p.receiptFile.dataUrl}" download="${p.receiptFile.name}" target="_blank" style="color:#f37021; font-weight:600; text-decoration:underline; font-size:0.85rem;">View Receipt</a>`
+                    : "No receipt"}
+                </td>
+                <td>
+                  <span class="pill ${badgeClass}">${p.verificationStatus}</span>
+                  <div style="font-size:0.78rem; color:#52525b; margin-top:4px;">${p.adminRemarks || ""}</div>
+                </td>
+                <td>
+                  <div style="display:flex; flex-direction:column; gap:5px;">
+                    <button class="btn-sm btn-success" onclick="finalizePaymentVerification(${index}, 'PAID')">Verify & Mark Paid</button>
+                    <button class="btn-sm btn-warning" onclick="finalizePaymentVerification(${index}, 'PARTIAL')">Verify w/ Remaining Bal.</button>
+                    <button class="btn-sm btn-danger" onclick="finalizePaymentVerification(${index}, 'REJECTED')">Reject Receipt</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join("")
+        : `<tr><td colspan="7" style="color:#52525b; text-align:center;">No tenant payment receipts submitted yet.</td></tr>`;
+
+      const unitsBody = document.getElementById("units-tbody");
+      unitsBody.innerHTML = units.map((u, index) => {
+        const remaining = u.remainingBalance !== undefined ? u.remainingBalance : (u.rentStatus === "Paid" ? 0 : u.rent);
+        const statusPill =
+          u.rentStatus === "Paid" ? "pill-green" :
+          u.rentStatus === "Remaining Balance" ? "pill-amber" : "pill-red";
+
+        return `
+          <tr>
+            <td><strong>${u.id}</strong></td>
+            <td>${u.name}<div style="font-size:0.8rem; color:#52525b;">${u.type}</div></td>
+            <td>${formatPeso(u.rent)}</td>
+            <td style="font-size:0.85rem;">
+              ${u.status === "Occupied"
+                ? `<div>Paid: <strong>${formatPeso(u.amountPaid || 0)}</strong></div>
+                   <div style="color:${remaining > 0 ? "#b91c1c" : "#15803d"};">Bal: <strong>${formatPeso(remaining)}</strong></div>`
+                : "-"}
+            </td>
+            <td>${u.tenant}</td>
+            <td>
+              ${u.status === "Occupied"
+                ? `<span class="pill ${statusPill}">${u.rentStatus}</span>`
+                : `<span class="pill pill-blue">Vacant</span>`}
+            </td>
+            <td>
+              <div style="display:flex; flex-direction:column; gap:5px;">
+                ${u.status === "Occupied"
+                  ? `<button class="btn-sm" style="background:#262628; color:#fff;" onclick="manualUpdateUnitBill(${index})">Update Bill Status</button>`
+                  : ""}
+                <button class="btn-sm btn-warning" onclick="toggleVacancy(${index})">
+                  ${u.status === "Occupied" ? "Mark Vacant" : "Assign Tenant"}
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      const tenantUsers = users.filter((u) => u.role === "user");
+      const tenantRecordsBody = document.getElementById("tenant-records-tbody");
+      tenantRecordsBody.innerHTML = tenantUsers.map((t) => {
+        const p = t.tenantProfile || {};
+        const docs = p.documents || [];
+        const docsHtml = docs.length > 0
+          ? docs
+              .map(
+                (doc) =>
+                  `<div style="margin-bottom:4px;">
+                    <a href="${doc.dataUrl}" download="${doc.name}" target="_blank" style="color:#f37021; font-weight:600; text-decoration:underline; font-size:0.84rem;">
+                      ${doc.name}
+                    </a>
+                  </div>`
+              )
+              .join("")
+          : `<span style="color:#52525b; font-size:0.84rem;">No files uploaded</span>`;
+
+        return `
+          <tr>
+            <td>
+              <strong>${t.fullName}</strong> (<code>@${t.username}</code>)
+              <div style="font-size:0.82rem; color:#52525b;">Phone: ${p.phone || "N/A"}</div>
+              <div style="font-size:0.82rem; color:#f37021; font-weight:600;">Unit: ${p.assignedUnitId || "Unassigned"}</div>
+            </td>
+            <td style="font-size:0.85rem;">
+              <div><strong>Occupants:</strong> ${p.occupants || 1} person(s)</div>
+              <div><strong>Dogs/Pets:</strong> ${p.hasDogs || "No"} ${p.dogDetails ? `(${p.dogDetails})` : ""}</div>
+              <div style="color:#52525b; margin-top:4px;"><em>"${p.interviewNotes || "No interview notes."}"</em></div>
+            </td>
+            <td style="font-size:0.85rem;">
+              <div><strong>Monthly Rent:</strong> ${formatPeso(p.monthlyRent || 0)}</div>
+              <div>
+                <strong>Advance:</strong> ${formatPeso(p.advancePayment || 0)}
+                <span class="pill ${p.advanceStatus === "Paid" ? "pill-green" : "pill-amber"}">${p.advanceStatus || "Pending"}</span>
+              </div>
+              <div>
+                <strong>Deposit:</strong> ${formatPeso(p.securityDeposit || 0)}
+                <span class="pill ${p.depositStatus === "Paid" ? "pill-green" : "pill-amber"}">${p.depositStatus || "Pending"}</span>
+              </div>
+            </td>
+            <td>${docsHtml}</td>
+            <td>
+              <button class="btn-sm btn-warning" onclick="openEditUserCard('${t.username}')">Edit Record</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      const usersBody = document.getElementById("users-tbody");
+      usersBody.innerHTML = users.map((u) => {
+        const roleLabel = u.role === "admin" ? "Property Manager (admin)"
+          : u.role === "staff" ? "Maintenance Staff (staff)"
+          : "Tenant (user)";
+        const pillClass = u.role === "admin" ? "pill-blue"
+          : u.role === "staff" ? "pill-amber"
+          : "pill-green";
+
+        return `
+          <tr>
+            <td><strong>${u.fullName}</strong></td>
+            <td><code>${u.username}</code></td>
+            <td><span class="pill ${pillClass}">${roleLabel}</span></td>
+            <td>
+              <div style="display: flex; gap: 6px;">
+                <button class="btn-sm" style="background: #262628; color: #fff;" onclick="openEditUserCard('${u.username}')">Edit Record</button>
+                ${u.username === "admin"
+                  ? `<span style="color:#52525b; font-size:0.8rem; align-self:center;">Protected</span>`
+                  : `<button class="btn-sm btn-danger" onclick="handleRemoveUser('${u.username}')">Remove</button>`}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      const ticketsBody = document.getElementById("tickets-tbody");
+      ticketsBody.innerHTML = tickets.map((t, index) => `
+        <tr>
+          <td><strong>${t.id}</strong></td>
+          <td>${t.unit}</td>
+          <td>${t.issue}</td>
+          <td><span class="pill ${t.priority === "High" ? "pill-red" : "pill-amber"}">${t.priority}</span></td>
+          <td><span class="pill ${t.status === "Resolved" ? "pill-green" : "pill-amber"}">${t.status}</span></td>
+          <td style="font-size: 0.86rem; color: #52525b;">${t.staffNote || "-"}</td>
+          <td>
+            <button class="btn-sm btn-danger" onclick="removeTicket(${index})">Remove</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("create-user-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const fullName = document.getElementById("new-user-fullname").value;
+      const username = document.getElementById("new-user-username").value;
+      const password = document.getElementById("new-user-password").value;
+      const role = document.getElementById("new-user-role").value;
+      const msgEl = document.getElementById("user-form-msg");
+
+      let tenantProfile = null;
+      const selectedUnitId = document.getElementById("tenant-unit-select").value;
+      const monthlyRent = Number(document.getElementById("tenant-monthly-rent").value) || 0;
+
+      if (role === "user") {
+        const fileInput = document.getElementById("tenant-files");
+        const uploadedDocs = await readUploadedFiles(fileInput.files);
+
+        tenantProfile = {
+          phone: document.getElementById("tenant-phone").value.trim() || "N/A",
+          occupants: Number(document.getElementById("tenant-occupants").value) || 1,
+          hasDogs: document.getElementById("tenant-has-dogs").value,
+          dogDetails: document.getElementById("tenant-dog-details").value.trim(),
+          assignedUnitId: selectedUnitId || "Unassigned",
+          monthlyRent: monthlyRent,
+          advancePayment: Number(document.getElementById("tenant-advance-amount").value) || 0,
+          advanceStatus: document.getElementById("tenant-advance-status").value,
+          securityDeposit: Number(document.getElementById("tenant-deposit-amount").value) || 0,
+          depositStatus: document.getElementById("tenant-deposit-status").value,
+          interviewNotes: document.getElementById("tenant-interview-notes").value.trim(),
+          documents: uploadedDocs
+        };
+      }
+
+      const result = createUser({
+        fullName,
+        username,
+        password,
+        role,
+        tenantProfile
+      });
+
+      if (result.success) {
+        if (role === "user" && selectedUnitId) {
+          assignTenantToUnit(selectedUnitId, username.trim(), monthlyRent);
+        }
+        msgEl.style.color = "#15803d";
+        msgEl.textContent = `Account "${username.trim()}" created with full screening records & files!`;
+        this.reset();
+        roleSelect.value = "user";
+        tenantOnboardingBox.style.display = "block";
+        renderAdminDashboard();
+      } else {
+        msgEl.style.color = "#b91c1c";
+        msgEl.textContent = result.message;
+      }
+    });
+
+    function handleRemoveUser(username) {
+      if (!confirm(`Remove user "${username}"? They will no longer be able to log in.`)) {
+        return;
+      }
+      deleteUser(username);
+      renderAdminDashboard();
+    }
+
+    function toggleVacancy(index) {
+      const units = getUnits();
+      const unit = units[index];
+      if (unit.status === "Occupied") {
+        unit.status = "Vacant";
+        unit.tenant = "-";
+        unit.amountPaid = 0;
+        unit.remainingBalance = 0;
+        unit.rentStatus = "-";
+      } else {
+        const tenantName = prompt("Enter tenant username:", "tenant");
+        if (!tenantName) return;
+        unit.status = "Occupied";
+        unit.tenant = tenantName.trim();
+        unit.amountPaid = 0;
+        unit.remainingBalance = unit.rent;
+        unit.rentStatus = "Unpaid";
+      }
+      saveUnits(units);
+      renderAdminDashboard();
+    }
+
+    function removeTicket(index) {
+      const tickets = getTickets();
+      tickets.splice(index, 1);
+      saveTickets(tickets);
+      renderAdminDashboard();
+    }
+
+    document.getElementById("add-unit-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const units = getUnits();
+      const tenantInput = document.getElementById("unit-tenant").value.trim();
+      const rentVal = Number(document.getElementById("unit-rent").value);
+
+      units.push({
+        id: "U-" + (100 + units.length + 1),
+        name: document.getElementById("unit-name").value.trim(),
+        type: document.getElementById("unit-type").value.trim(),
+        rent: rentVal,
+        amountPaid: 0,
+        remainingBalance: tenantInput ? rentVal : 0,
+        status: tenantInput ? "Occupied" : "Vacant",
+        tenant: tenantInput || "-",
+        rentStatus: tenantInput ? "Unpaid" : "-"
+      });
+
+      saveUnits(units);
+      this.reset();
+      renderAdminDashboard();
+    });
+
+    renderAdminDashboard();
   </script>
 </body>
 </html>

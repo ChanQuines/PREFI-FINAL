@@ -3,26 +3,76 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login</title>
+  <title>CRIS Property Management - RBAC Portal</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <h1>Login</h1>
-  <form id="login-form">
-    <p>
-      <label>
-        Username
-        <input id="username" name="username" autocomplete="username" required>
-      </label>
-    </p>
-    <p>
-      <label>
-        Password
-        <input id="password" name="password" type="password" autocomplete="current-password" required>
-      </label>
-    </p>
-    <button type="submit">Login</button>
-  </form>
-  <p id="message" role="status"></p>
+
+  <div class="top-utility-bar">
+    <span>Role-Based Access Control Portal</span>
+    <div class="top-utility-links">
+      <span>Official Payment Channels — GCash / Maya: <strong>09915870881</strong></span>
+    </div>
+  </div>
+
+
+  <div class="hero-login-section">
+    <nav class="hero-nav">
+      <div class="brand-logo">
+        <span class="brand-logo-main">CRIS</span>
+        <span class="brand-logo-sub">Property Management</span>
+      </div>
+    </nav>
+
+    <div class="hero-main-grid">
+      <div class="hero-copy">
+        <div class="hero-copy-eyebrow">Maximize your profits with support from your local rental experts</div>
+        <h1>
+          Property Management<br>
+          <span class="highlight-orange">Done Right.</span>
+        </h1>
+        <p>
+          Comprehensive solutions for property managers, maintenance personnel, and tenants—featuring lease tracking, digital receipt verification, and real-time portal messaging.
+        </p>
+      </div>
+
+      <div class="login-card">
+        <h2>Portal Sign In</h2>
+
+        <form id="login-form">
+          <div class="form-group">
+            <label for="username">Username</label>
+            <input id="username" name="username" autocomplete="username" placeholder="Enter username" required>
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password</label>
+            <div style="display: flex; gap: 8px;">
+              <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter password" required style="flex: 1;">
+              <button
+                type="button"
+                id="toggle-password-btn"
+                style="background: #27272a; border: 1px solid #3f3f46; color: #f37021; padding: 0 14px; font-size: 0.78rem; text-transform: uppercase;"
+              >
+                Show
+              </button>
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; margin-bottom: 14px;">
+            <a href="forgot-password.html" style="color: #f37021; font-size: 0.82rem; text-decoration: none; font-weight: 600;">
+              Forgot Password?
+            </a>
+          </div>
+
+          <button type="submit" id="login-submit-btn" class="btn-primary">Sign In to Dashboard</button>
+        </form>
+
+        <p id="message" class="error-msg" role="status"></p>
+      </div>
+    </div>
+  </div>
+
   <script src="js/auth.js"></script>
   <script>
     const savedSession = getSession();
@@ -33,24 +83,54 @@
     function openDashboard(role) {
       if (role === "admin") {
         window.location.href = "dashboard/admin-dashboard.html";
-      } else {
+      } else if (role === "staff") {
         window.location.href = "dashboard/staff-dashboard.html";
+      } else if (role === "user") {
+        window.location.href = "dashboard/user-dashboard.html";
       }
     }
 
+    const passwordInput = document.getElementById("password");
+    const togglePasswordBtn = document.getElementById("toggle-password-btn");
+    togglePasswordBtn.addEventListener("click", function () {
+      const isHidden = passwordInput.type === "password";
+      passwordInput.type = isHidden ? "text" : "password";
+      this.textContent = isHidden ? "Hide" : "Show";
+    });
+
+    const submitBtn = document.getElementById("login-submit-btn");
+    const messageEl = document.getElementById("message");
+
+    function updateLockoutUI() {
+      const state = getLoginAttemptState();
+      if (state.lockedUntil && Date.now() < state.lockedUntil) {
+        const secondsLeft = Math.ceil((state.lockedUntil - Date.now()) / 1000);
+        submitBtn.disabled = true;
+        submitBtn.style.opacity = "0.5";
+        submitBtn.style.cursor = "not-allowed";
+        messageEl.textContent = `Maximum 5 failed attempts reached. Locked for ${secondsLeft}s. Need help? Click "Forgot Password?".`;
+      } else {
+        submitBtn.disabled = false;
+        submitBtn.style.opacity = "1";
+        submitBtn.style.cursor = "pointer";
+      }
+    }
+
+    setInterval(updateLockoutUI, 1000);
+    updateLockoutUI();
+
     document.getElementById("login-form").addEventListener("submit", function (event) {
-      // Keep the form from reloading the page.
       event.preventDefault();
 
       const username = document.getElementById("username").value.trim();
       const password = document.getElementById("password").value;
-      const session = login(username, password);
-      const message = document.getElementById("message");
+      const result = attemptLogin(username, password);
 
-      if (session) {
-        openDashboard(session.role);
+      if (result.success) {
+        openDashboard(result.session.role);
       } else {
-        message.textContent = "Invalid username or password.";
+        messageEl.textContent = result.message;
+        updateLockoutUI();
       }
     });
   </script>
